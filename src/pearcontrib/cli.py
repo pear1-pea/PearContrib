@@ -50,6 +50,24 @@ def _parser() -> argparse.ArgumentParser:
     repo_add.set_defaults(handler="repo_add")
     repo_list = repo_sub.add_parser("list", help="list repositories")
     repo_list.set_defaults(handler="repo_list")
+    repo_prune = repo_sub.add_parser(
+        "prune", help="report or delete checkouts of repositories with no recent activity"
+    )
+    repo_prune.add_argument("--stale-days", type=int, default=14)
+    repo_prune.add_argument(
+        "--repository",
+        action="append",
+        dest="repository_ids",
+        default=None,
+        help="repository id to check; repeat for multiple repositories",
+    )
+    repo_prune.add_argument(
+        "--apply",
+        dest="dry_run",
+        action="store_false",
+        help="delete eligible checkouts (default: report only)",
+    )
+    repo_prune.set_defaults(handler="repo_prune", dry_run=True)
 
     discover = sub.add_parser("discover", help="discover an issue and its full thread")
     discover.add_argument("--repo", required=True, help="OWNER/NAME")
