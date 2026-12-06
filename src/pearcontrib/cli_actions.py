@@ -5,7 +5,17 @@ from __future__ import annotations
 import shlex
 from dataclasses import asdict
 
-from . import check_runner, leases, lifecycle, plans, reviews, snapshots, tasks, worktrees
+from . import (
+    check_runner,
+    leases,
+    lifecycle,
+    plans,
+    prune,
+    reviews,
+    snapshots,
+    tasks,
+    worktrees,
+)
 from .errors import ValidationError
 from .github import GhClient
 from .publication import evaluate_publication_readiness
@@ -79,6 +89,16 @@ def repo_add(core: Core, args, **_):
 def repo_list(core: Core, args, **_):
     rows = core.store.all("SELECT * FROM repositories ORDER BY owner, name")
     return {"repositories": [dict(row) for row in rows]}
+
+
+def repo_prune(core: Core, args, *, runner: CommandRunner, **_):
+    return prune.prune_repositories(
+        core.store,
+        runner,
+        stale_days=args.stale_days,
+        apply=not getattr(args, "dry_run", True),
+        repository_ids=args.repository_ids,
+    )
 
 
 def discover(core: Core, args, *, gh: GhClient, **_):
@@ -455,6 +475,7 @@ def dispatch(core: Core, args, *, runner: CommandRunner, gh: GhClient):
         "check_show": cli_actions3.check_show,
         "repo_add": repo_add,
         "repo_list": repo_list,
+        "repo_prune": repo_prune,
         "discover": discover,
         "triage": triage,
         "task_create": task_create,

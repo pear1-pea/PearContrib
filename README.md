@@ -157,6 +157,29 @@ explicit instead of hiding them in a chat transcript.
 - `backup` and `restore` cover SQLite and artifacts. Keep runtime state outside
   the checkout.
 
+## Local cleanup
+
+`repo prune` frees disk space for contributions that stopped progressing. A
+repository is stale when no durable activity (tasks, events, workspaces,
+registrations) is recorded within `--stale-days` (default 14). Only paths that
+were registered as workspaces or contribution destinations are considered.
+Nothing is deleted by default: the command reports candidates and requires
+`--apply`. A directory is removed only when it is a clean Git checkout root, on
+a branch rather than a detached HEAD, and its HEAD is already contained in a
+remote-tracking branch as of the last fetch. Uncommitted changes, unpushed
+commits, missing paths, non-Git directories, paths containing the state root,
+home directory, working directory, or the PearContrib checkout, and
+repositories with a queued or running task are reported and left untouched.
+Deletion releases the worktree registration, records a `worktree.pruned` event
+for each registration and a `repository.pruned` event, and prunes the stale
+administrative entry of a deleted `git worktree`. Repository and task records
+remain for history and deduplication; only local directories are removed.
+
+```bash
+PYTHONPATH=src python3 -m pearcontrib --state-dir STATE repo prune
+PYTHONPATH=src python3 -m pearcontrib --state-dir STATE repo prune --apply
+```
+
 ## Installation and state
 
 There are two supported invocation styles.
@@ -217,7 +240,7 @@ subcommand. Ordinary failures return nonzero status; JSON failures are structure
 
 ```text
 version, doctor, recover, backup, restore
-repo add/list
+repo add/list/prune
 discover, screen, candidate list/show/revisit, triage
 task create/list/show/advance
 workspace record/list/release/prepare/destination
@@ -385,7 +408,8 @@ GitHub writes, or billed model calls.
   back a GitHub pull request.
 - No daemon or background CI watcher is started. Sync is on-demand and requires
   monitor ownership.
-- Merge, force-push, delete, and bulk claiming are intentionally unsupported.
+- Merge, force-push, remote deletion, and bulk claiming are intentionally
+  unsupported. `repo prune` removes only local checkouts, never remote refs.
 - Token and dollar costs are unknown unless a provider returns real values; no
   synthetic costs are fabricated.
 - Perf profiles require baseline/result evidence but no statistical threshold is
